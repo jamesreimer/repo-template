@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
   rmSync,
 } from "node:fs";
@@ -22,6 +24,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const cli = join(root, "tools/check-links.mjs");
 const control = pathToFileURL(
   join(root, "tests/link-validation/import-control.mjs"),
+).href;
+const observer = pathToFileURL(
+  join(root, "tests/link-validation/containment-observer.mjs"),
 ).href;
 const contractBytes = readFileSync(
   join(root, "tests/link-validation/contract.json"),
@@ -65,6 +70,44 @@ function checkLinks(dir, paths, mode) {
     ...process.env,
     LINK_TEST_CONTROL: mode || "",
   });
+}
+function checkLinksObserved(parent, dir, paths) {
+  const canonicalParent = realpathSync(parent);
+  const canonicalDir = realpathSync(dir);
+  const logFile = join(canonicalParent, "containment-observer.jsonl");
+  rmSync(logFile, { force: true });
+  const result = runNode(canonicalDir, ["--import", observer, cli, ...paths], {
+    ...process.env,
+    LINK_OBSERVE_PARENT: canonicalParent,
+    LINK_OBSERVE_ROOT: canonicalDir,
+    LINK_OBSERVE_LOG: logFile,
+  });
+  const events = existsSync(logFile)
+    ? readFileSync(logFile, "utf8")
+        .trim()
+        .split("\n")
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+    : [];
+  rmSync(logFile, { force: true });
+  const observedInRootFs = events.some((event) => event.kind === "fs-in-root");
+  const httpMain = events
+    .filter((event) => event.kind === "http" && event.url !== "/probe.md")
+    .map((event) => `${event.method} ${event.url}`);
+  assert.ok(observedInRootFs, "Filesystem observer did not observe in-root IO");
+  assert.ok(
+    httpMain.includes(`GET /${paths[0]}`),
+    `HTTP observer did not observe source request: ${JSON.stringify(httpMain)}`,
+  );
+  return {
+    ...result,
+    outsideFs: events.filter(
+      (event) =>
+        event.kind === "fs" &&
+        event.relFromParent !== "containment-observer.jsonl",
+    ),
+    httpMain,
+  };
 }
 for (const contractCase of contract.cases) {
   test(`Link contract: ${contractCase.name}`, (t) => {
@@ -259,24 +302,129 @@ for (const directoryCase of directoryCases) {
   });
 }
 test("directory contract: outside-root directory cannot be served", (t) => {
+  const outsideFiles = {
+    "outside/index.html": "<h1>Outside</h1>\n",
+    "outside/target.md": "# Outside Target\n",
+    "repo-sibling/index.html": "<h1>Prefix-sharing sibling</h1>\n",
+    "repo-sibling/target.md": "# Sibling Target\n",
+    "repo-sibling.md": "# Sibling Root File\n",
+    "repox/target.md": "# Repox Target\n",
+  };
+  const parent = createFixture(t, outsideFiles);
+  const dir = join(parent, "repo");
+  mkdirSync(join(dir, "docs"), { recursive: true });
+  writeFileSync(join(dir, "docs/page.md"), "# Page\n");
+
+  // Positive in-root control alongside sibling directories must still pass.
+  const positiveSource = "# Source\n\n[valid](docs/page.md#page)\n";
+  writeFileSync(join(dir, "source.md"), positiveSource);
+  const positive = checkLinksObserved(parent, dir, ["source.md"]);
+  assert.equal(positive.status, 0, positive.output);
+  const positiveReport = JSON.parse(positive.stdout);
+  assert.equal(positiveReport.result.passed, true);
+  assert.equal(positiveReport.yamlErrors.length, 0);
+  assert.deepEqual(positive.outsideFs, []);
+
+  // WHATWG URL resolution clamps literal .. at the URL root. Encoded slashes
+  // exercise lexical containment, including prefix-sharing sibling directories.
+  const outsideCases = [
+    { input: "source.md", target: "../outside/" },
+    { input: "source.md", target: "..%2Foutside/" },
+    { input: "source.md", target: "../repo-sibling/" },
+    { input: "source.md", target: "..%2Frepo-sibling/target.md" },
+    {
+      input: "source.md",
+      target: "..%2Frepo-sibling/target.md#sibling-target",
+    },
+    { input: "source.md", target: "..%2frepo-sibling/target.md" },
+    { input: "source.md", target: "/..%2Frepo-sibling/target.md" },
+    { input: "source.md", target: "%2e%2e%2Frepo-sibling/target.md" },
+    { input: "source.md", target: "docs/..%2F..%2Frepo-sibling/target.md" },
+    { input: "docs/source.md", target: "..%2F..%2Frepo-sibling/target.md" },
+    { input: "source.md", target: "..%2Frepox/target.md" },
+    { input: "source.md", target: "..%2Frepo-sibling/" },
+    { input: "source.md", target: "..%2Frepox/" },
+    { input: "source.md", target: "..%2Frepo-sibling.md" },
+  ];
+  for (const { input, target } of outsideCases) {
+    const source = `# Source\n\n[outside](${target})\n`;
+    writeFileSync(join(dir, input), source);
+    const result = checkLinksObserved(parent, dir, [input]);
+    assert.equal(result.status, 1, `${target}: ${result.output}`);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.result.passed, false, target);
+    assert.equal(report.yamlErrors.length, 0, target);
+    assert.ok(
+      report.result.links.some(
+        (link) => link.url === input && link.state === "OK",
+      ),
+      `${target}: input ${input} did not scan cleanly`,
+    );
+    const outsideLinks = report.result.links.filter(
+      (link) => link.displayText === "outside",
+    );
+    assert.equal(outsideLinks.length, 1, `${target}: expected one target link`);
+    assert.equal(outsideLinks[0].parent, input, target);
+    assert.ok(
+      outsideLinks[0].state === "BROKEN" || outsideLinks[0].state === "SKIPPED",
+      `${target}: unexpected target state ${outsideLinks[0].state}`,
+    );
+    assert.deepEqual(
+      result.outsideFs,
+      [],
+      `${target}: unexpected outside filesystem access`,
+    );
+    assert.equal(readFileSync(join(dir, input), "utf8"), source);
+    for (const [rel, expected] of Object.entries(outsideFiles)) {
+      assert.equal(readFileSync(join(parent, rel), "utf8"), expected, rel);
+    }
+  }
+});
+test("temporary target guard: blocks encoded outside-root and malformed targets before requests", (t) => {
   const parent = createFixture(t, {
     "outside/index.html": "<h1>Outside</h1>\n",
-    "repo-sibling/index.html": "<h1>Prefix-sharing sibling</h1>\n",
+    "repo-sibling/target.md": "# Sibling Target\n",
+    "repox/target.md": "# Repox Target\n",
   });
   const dir = join(parent, "repo");
-  mkdirSync(dir);
-  // WHATWG URL resolution clamps literal .. at the URL root. Encoded slashes
-  // exercise Linkinator's server containment check after percent decoding.
-  for (const target of ["../outside/", "..%2Foutside/", "../repo-sibling/"]) {
-    const source = `# Source\n\n[outside](${target})\n`;
-    writeFileSync(join(dir, "source.md"), source);
-    const result = checkLinks(dir, ["source.md"]);
-    assert.equal(result.status, 1, result.output);
-    assert.equal(readFileSync(join(dir, "source.md"), "utf8"), source);
-    assert.equal(
-      readFileSync(join(parent, "outside/index.html"), "utf8"),
-      "<h1>Outside</h1>\n",
+  mkdirSync(join(dir, "docs"), { recursive: true });
+  writeFileSync(join(dir, "docs/page.md"), "# Page\n");
+  const allowedPaths = new Set(["/source.md", "/docs/page.md", "/"]);
+
+  for (const target of [
+    "..%2Frepo-sibling/target.md",
+    "..%2Frepox/",
+    "..%2Foutside/",
+    "docs%2Fpage.md#page",
+    "docs%zz/page.md",
+  ]) {
+    writeFileSync(
+      join(dir, "source.md"),
+      `# Source\n\n[valid](docs/page.md#page)\n[root](/)\n[blocked](${target})\n[external](https://example.invalid/)\n`,
     );
+    const result = checkLinksObserved(parent, dir, ["source.md"]);
+    assert.equal(result.status, 1, `${target}: ${result.output}`);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.result.passed, false, target);
+    assert.deepEqual(report.blockedTargets, [target], target);
+    assert.ok(
+      report.result.links.some(
+        (link) =>
+          link.url === target &&
+          link.state === "SKIPPED" &&
+          link.parent === "source.md" &&
+          link.displayText === "blocked",
+      ),
+      target,
+    );
+    assert.deepEqual(result.outsideFs, [], target);
+    for (const req of result.httpMain) {
+      const pathname = req.slice(req.indexOf(" ") + 1);
+      assert.ok(
+        allowedPaths.has(pathname),
+        `${target}: unexpected HTTP request ${req}`,
+      );
+    }
   }
 });
 test("temporary target guard: blocked links fail and report their source", (t) => {

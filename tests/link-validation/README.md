@@ -34,15 +34,19 @@ fragments remain Linkinator-owned; generated listings have no native fragment
 validation. Each directory case checks source bytes and external-link exclusion.
 
 The permanent containment tests check acceptance of valid in-root links and
-failure for out-of-root targets. They assert the outcome independently of
+failure for out-of-root targets, including encoded traversal toward
+prefix-sharing sibling directories. They assert attributed non-`OK` link
+outcomes, unchanged sibling bytes, and zero outside-root filesystem access
+(observed through test-only `containment-observer.mjs`), independently of
 whether the wrapper or Linkinator rejects the target.
 
 The temporary Linkinator 8.1.0 guard checks same-origin URL paths before
 requests, including redirects, through `linksToSkip`. Its tests are labeled
-`temporary target guard`. It rejects ambiguous decoded separators, including
-some in-root spellings. Use ordinary `/` separators between path components.
-The guard provides lexical URL-path containment. Symlink resolution is outside
-its scope.
+`temporary target guard` and verify pre-request HTTP blocking alongside
+guard-specific `blockedTargets` and `parent` diagnostics. It rejects ambiguous
+decoded separators, including some in-root spellings. Use ordinary `/`
+separators between path components. The guard provides lexical URL-path
+containment. Symlink resolution is outside its scope.
 
 A `blockedTargets` entry makes the command fail even if Linkinator labels the
 link `SKIPPED`. Match the target to its entry in `result.links` for the source
