@@ -73,7 +73,8 @@ function checkLinks(dir, paths, mode) {
     LINK_TEST_CONTROL: mode || "",
   });
 }
-function checkLinksObserved(parent, dir, paths) {
+function checkLinksObserved(parent, dir, paths, options = {}) {
+  const { expectSourceRequest = true } = options;
   const canonicalParent = realpathSync(parent);
   const canonicalDir = realpathSync(dir);
   const logFile = join(canonicalParent, "containment-observer.jsonl");
@@ -97,16 +98,23 @@ function checkLinksObserved(parent, dir, paths) {
     .filter((event) => event.kind === "http" && event.url !== "/probe.md")
     .map((event) => `${event.method} ${event.url}`);
   assert.ok(observedInRootFs, "Filesystem observer did not observe in-root IO");
-  assert.ok(
-    httpMain.includes(`GET /${paths[0]}`),
-    `HTTP observer did not observe source request: ${JSON.stringify(httpMain)}`,
+  if (expectSourceRequest) {
+    assert.ok(
+      httpMain.includes(`GET /${paths[0]}`),
+      `HTTP observer did not observe source request: ${JSON.stringify(httpMain)}`,
+    );
+  }
+  const outsideFs = events.filter(
+    (event) =>
+      event.kind === "fs" &&
+      event.relFromParent !== "containment-observer.jsonl",
   );
   return {
     ...result,
-    outsideFs: events.filter(
-      (event) =>
-        event.kind === "fs" &&
-        event.relFromParent !== "containment-observer.jsonl",
+    outsideFs,
+    outsideMetadata: outsideFs.filter((event) => event.access === "metadata"),
+    outsideContentOrOpen: outsideFs.filter(
+      (event) => event.access === "content" || event.access === "open",
     ),
     httpMain,
     inRootAccess: events
@@ -590,6 +598,175 @@ test("physical link containment rejects an unresolvable index before requesting 
     result.httpMain.every((request) => !request.endsWith(" /docs/")),
     result.output,
   );
+});
+
+test("physical link containment rejects outside-resolving file, directory, index, redirect, and input aliases", (t) => {
+  const outsideFiles = {
+    "repo-sibling/target.md": "# Sibling Target\n",
+    "repo-sibling/index.html": '<h1 id="sibling">Sibling Index</h1>\n',
+  };
+  const parent = createFixture(t, {
+    ...outsideFiles,
+    "repo/docs/page.md": "# In-Root Page\n",
+    "repo/mixed/keep.txt": "keep\n",
+  });
+  const dir = join(parent, "repo");
+  const sibling = join(parent, "repo-sibling");
+  const dirType = process.platform === "win32" ? "junction" : "dir";
+  try {
+    symlinkSync(
+      join(sibling, "target.md"),
+      join(dir, "outside-file.md"),
+      "file",
+    );
+    symlinkSync("outside-file.md", join(dir, "chained-outside.md"), "file");
+    symlinkSync(sibling, join(dir, "outside-dir"), dirType);
+    symlinkSync(
+      join(sibling, "index.html"),
+      join(dir, "mixed", "index.html"),
+      "file",
+    );
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    t.skip("Windows fixture does not have permission to create symlinks");
+    return;
+  }
+
+  const targetCases = [
+    {
+      target: "outside-file.md",
+      blocked: "outside-file.md",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "outside-file.md#sibling-target",
+      blocked: "outside-file.md#sibling-target",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "chained-outside.md",
+      blocked: "chained-outside.md",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "outside-dir/",
+      blocked: "outside-dir/",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "outside-dir",
+      blocked: "outside-dir",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "outside-dir/target.md",
+      blocked: "outside-dir/target.md",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "outside-dir/missing.md",
+      blocked: "outside-dir/missing.md",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      target: "mixed/",
+      blocked: "mixed/",
+      allowedPaths: new Set(["/source.md", "/docs/page.md"]),
+    },
+    {
+      // Slashless in-root directory redirects 301 -> /mixed/, where the
+      // redirect callback blocks the outside-resolving index.html before
+      // requesting /mixed/.
+      target: "mixed",
+      blocked: "mixed/",
+      allowedPaths: new Set(["/source.md", "/docs/page.md", "/mixed"]),
+      expectRedirectSource: "/mixed",
+    },
+  ];
+
+  for (const entry of targetCases) {
+    const source = `# Source\n\n[valid](docs/page.md#in-root-page)\n[outside](${entry.target})\n`;
+    writeFileSync(join(dir, "source.md"), source);
+    const result = checkLinksObserved(parent, dir, ["source.md"]);
+    assert.equal(result.status, 1, `${entry.target}: ${result.output}`);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.result.passed, false, entry.target);
+    assert.equal(report.yamlErrors.length, 0, entry.target);
+    assert.deepEqual(report.blockedTargets, [entry.blocked], entry.target);
+    assert.ok(
+      report.result.links.some(
+        (link) => link.url === "source.md" && link.state === "OK",
+      ),
+      `${entry.target}: source.md did not scan cleanly`,
+    );
+    assert.ok(
+      report.result.links.some(
+        (link) => link.url === "docs/page.md" && link.state === "OK",
+      ),
+      `${entry.target}: valid in-root control did not pass`,
+    );
+    const outsideLinks = report.result.links.filter(
+      (link) => link.displayText === "outside",
+    );
+    assert.equal(outsideLinks.length, 1, entry.target);
+    assert.equal(outsideLinks[0].parent, "source.md", entry.target);
+    assert.ok(
+      outsideLinks[0].state === "BROKEN" || outsideLinks[0].state === "SKIPPED",
+      `${entry.target}: unexpected target state ${outsideLinks[0].state}`,
+    );
+    for (const req of result.httpMain) {
+      const pathname = req.slice(req.indexOf(" ") + 1);
+      assert.ok(
+        entry.allowedPaths.has(pathname),
+        `${entry.target}: unexpected HTTP request ${req}`,
+      );
+    }
+    if (entry.expectRedirectSource) {
+      assert.ok(
+        result.httpMain.some((req) =>
+          req.endsWith(` ${entry.expectRedirectSource}`),
+        ),
+        `${entry.target}: expected redirect probe to ${entry.expectRedirectSource}`,
+      );
+    }
+    assert.ok(
+      result.inRootAccess.includes("metadata") &&
+        result.inRootAccess.includes("content"),
+      `${entry.target}: observer did not confirm in-root metadata and content reads`,
+    );
+    assert.ok(
+      result.outsideMetadata.length > 0,
+      `${entry.target}: observer did not record canonicalization metadata inspection`,
+    );
+    assert.deepEqual(
+      result.outsideContentOrOpen,
+      [],
+      `${entry.target}: unexpected outside content read or handle open: ${JSON.stringify(result.outsideContentOrOpen)}`,
+    );
+    assert.equal(readFileSync(join(dir, "source.md"), "utf8"), source);
+    for (const [rel, expected] of Object.entries(outsideFiles)) {
+      assert.equal(readFileSync(join(parent, rel), "utf8"), expected, rel);
+    }
+  }
+
+  // Outside-resolving alias passed directly as an initial CLI input must fail
+  // requested-file attestation (exit 2) before stat or server startup.
+  const initialInput = checkLinksObserved(parent, dir, ["outside-file.md"], {
+    expectSourceRequest: false,
+  });
+  assert.equal(initialInput.status, 2, initialInput.output);
+  assert.equal(initialInput.stdout, "");
+  assert.match(initialInput.stderr, /Requested-file attestation failed/);
+  assert.match(initialInput.stderr, /outside the repository/);
+  assert.deepEqual(initialInput.httpMain, []);
+  assert.ok(
+    initialInput.outsideMetadata.length > 0,
+    "initial input: observer did not record canonicalization metadata inspection",
+  );
+  assert.deepEqual(initialInput.outsideContentOrOpen, []);
+  for (const [rel, expected] of Object.entries(outsideFiles)) {
+    assert.equal(readFileSync(join(parent, rel), "utf8"), expected, rel);
+  }
 });
 
 test("native directory control: default rejects, directory listing accepts", (t) => {

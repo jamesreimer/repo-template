@@ -65,9 +65,13 @@ the path after the check, so this control applies to stable checkouts.
 Concurrent replacement, hard links, and mount aliases require a separate
 isolation policy. Canonicalization may inspect filesystem metadata.
 The test observer distinguishes metadata calls, handle opens, and content or
-directory-entry read calls. It classifies observed arguments lexically, so it
-does not identify every read through a symlink. Positive controls check that
-the observer sees metadata and content reads through the normal wrapper.
+directory-entry read calls, and canonicalizes observed paths (or their nearest
+existing ancestor) so accesses through symlinks resolving outside the checkout
+are classified outside the repository. Positive controls confirm the observer
+sees in-root metadata and content reads, while physical-containment tests
+verify outside-resolving file, directory, implicit-index, redirect, and initial
+input aliases fail with no blocked HTTP request and no outside content reads or
+handle opens (distinguished from permitted preflight metadata inspection).
 
 A `blockedTargets` entry makes the command fail even if Linkinator labels the
 link `SKIPPED`. Match the target to its entry in `result.links` for the source

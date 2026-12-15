@@ -1,10 +1,12 @@
 // Test-only preload observer; never imported by the production CLI.
 // Records HTTP requests reaching local http.Server instances and filesystem
-// operations resolving lexically outside LINK_OBSERVE_ROOT within LINK_OBSERVE_PARENT.
+// operations resolving lexically or canonically outside LINK_OBSERVE_ROOT
+// within LINK_OBSERVE_PARENT.
 import { Buffer } from "node:buffer";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import http from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +35,31 @@ function record(event) {
   rawAppendFileSync(logFile, `${JSON.stringify(event)}\n`);
 }
 
+function isOutside(base, candidate) {
+  const rel = path.relative(base, candidate);
+  return (
+    rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)
+  );
+}
+
+function resolveCanonicalAncestor(targetPath) {
+  let current = targetPath;
+  for (;;) {
+    try {
+      return rawRealpathSync(current);
+    } catch (error) {
+      const parent = path.dirname(current);
+      if (
+        (error.code !== "ENOENT" && error.code !== "ENOTDIR") ||
+        parent === current
+      ) {
+        return null;
+      }
+      current = parent;
+    }
+  }
+}
+
 function classifyPath(target) {
   if (!observeParent || !observeRoot) return null;
   let str;
@@ -55,13 +82,16 @@ function classifyPath(target) {
   ) {
     return null;
   }
-  const relRepo = path.relative(observeRoot, resolved);
-  if (
-    relRepo === ".." ||
-    relRepo.startsWith(`..${path.sep}`) ||
-    path.isAbsolute(relRepo)
-  ) {
+  if (isOutside(observeRoot, resolved)) {
     return { scope: "outside", resolved, relFromParent: relParent };
+  }
+  const canonical = resolveCanonicalAncestor(resolved);
+  if (canonical && isOutside(observeRoot, canonical)) {
+    return {
+      scope: "outside",
+      resolved: canonical,
+      relFromParent: path.relative(observeParent, canonical),
+    };
   }
   return { scope: "in-root" };
 }
@@ -120,6 +150,7 @@ wrapFs(
   ],
   "fs",
 );
+syncBuiltinESMExports();
 
 const origEmit = http.Server.prototype.emit;
 http.Server.prototype.emit = function wrappedEmit(event, ...args) {
