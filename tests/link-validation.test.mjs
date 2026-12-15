@@ -109,6 +109,9 @@ function checkLinksObserved(parent, dir, paths) {
         event.relFromParent !== "containment-observer.jsonl",
     ),
     httpMain,
+    inRootAccess: events
+      .filter((event) => event.kind === "fs-in-root")
+      .map((event) => event.access),
   };
 }
 for (const contractCase of contract.cases) {
@@ -468,12 +471,13 @@ test("temporary target guard: blocked links fail and report their source", (t) =
   );
 });
 test("physical link containment preserves in-repository file and directory aliases", (t) => {
-  const dir = createFixture(t, {
-    "source.md":
-      "[file](alias.md#target)\n[directory](alias-dir/#present)\n[external](https://example.invalid/)\n",
-    "docs/page.md": "# Target\n",
-    "docs/index.html": '<h2 id="present">Present</h2>\n',
+  const parent = createFixture(t, {
+    "repo/source.md":
+      "[file](alias.md#target)\n[directory](alias-dir/#present)\n[redirect](alias-dir#present)\n",
+    "repo/docs/page.md": "# Target\n\n[external](https://example.invalid/)\n",
+    "repo/docs/index.html": '<h2 id="present">Present</h2>\n',
   });
+  const dir = join(parent, "repo");
   try {
     symlinkSync(join(dir, "docs", "page.md"), join(dir, "alias.md"), "file");
     symlinkSync(
@@ -487,10 +491,10 @@ test("physical link containment preserves in-repository file and directory alias
     return;
   }
 
-  const result = checkLinks(dir, ["source.md"]);
+  const result = checkLinksObserved(parent, dir, ["source.md"]);
   assert.equal(result.status, 0, result.output);
   const report = JSON.parse(result.stdout);
-  for (const url of ["alias.md", "alias-dir/"]) {
+  for (const url of ["alias.md", "alias-dir/", "alias-dir"]) {
     assert.ok(
       report.result.links.some(
         (link) => link.url === url && link.state === "OK",
@@ -498,10 +502,20 @@ test("physical link containment preserves in-repository file and directory alias
       result.output,
     );
   }
+  for (const target of ["alias-dir", "alias-dir/"]) {
+    assert.ok(
+      result.httpMain.some((request) => request.endsWith(` /${target}`)),
+      result.output,
+    );
+  }
+  for (const access of ["metadata", "content"]) {
+    assert.ok(result.inRootAccess.includes(access), result.output);
+  }
   const selectedAlias = checkLinks(dir, ["alias.md"]);
   assert.equal(selectedAlias.status, 0, selectedAlias.output);
+  const selectedReport = JSON.parse(selectedAlias.stdout);
   assert.ok(
-    report.result.links.some(
+    selectedReport.result.links.some(
       (link) => link.displayText === "external" && link.state === "SKIPPED",
     ),
   );
@@ -553,7 +567,7 @@ test("physical target check rejects canonical locations outside the root", async
 
 test("physical link containment rejects an unresolvable index before requesting it", (t) => {
   const parent = createFixture(t, {
-    "repo/source.md": "[directory](docs/)\n",
+    "repo/source.md": "[directory](docs/)\n[redirect](docs)\n",
     "repo/docs/keep.txt": "Keep the directory available for listings.\n",
   });
   const dir = join(parent, "repo");
@@ -568,7 +582,14 @@ test("physical link containment rejects an unresolvable index before requesting 
   const result = checkLinksObserved(parent, dir, ["source.md"]);
   assert.equal(result.status, 1, result.output);
   assert.deepEqual(JSON.parse(result.stdout).blockedTargets, ["docs/"]);
-  assert.ok(result.httpMain.every((request) => !request.endsWith(" /docs/")));
+  assert.ok(
+    result.httpMain.some((request) => request.endsWith(" /docs")),
+    result.output,
+  );
+  assert.ok(
+    result.httpMain.every((request) => !request.endsWith(" /docs/")),
+    result.output,
+  );
 });
 
 test("native directory control: default rejects, directory listing accepts", (t) => {

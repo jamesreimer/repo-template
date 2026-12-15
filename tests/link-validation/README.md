@@ -54,10 +54,20 @@ indexes. Working file and directory aliases inside the repository remain valid.
 Missing targets still reach Linkinator for diagnostics when their nearest
 existing ancestor resolves inside the checkout.
 
+The preflight follows Linkinator 8.1.0's serving rules: decode and join URL
+path segments, use `index.html` for trailing slashes, and recheck a directory
+redirect before following it. Clean-URL fallback to an HTML file is disabled.
+When upgrading Linkinator or changing serving options, verify the resulting
+URL-to-file mapping and redirect behavior against the containment tests.
+
 The preflight uses Linkinator's public async skip callback. Linkinator opens
 the path after the check, so this control applies to stable checkouts.
 Concurrent replacement, hard links, and mount aliases require a separate
 isolation policy. Canonicalization may inspect filesystem metadata.
+The test observer distinguishes metadata calls, handle opens, and content or
+directory-entry read calls. It classifies observed arguments lexically, so it
+does not identify every read through a symlink. Positive controls check that
+the observer sees metadata and content reads through the normal wrapper.
 
 A `blockedTargets` entry makes the command fail even if Linkinator labels the
 link `SKIPPED`. Match the target to its entry in `result.links` for the source

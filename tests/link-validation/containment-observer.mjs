@@ -18,7 +18,15 @@ const observeRoot = process.env.LINK_OBSERVE_ROOT
   ? rawRealpathSync(process.env.LINK_OBSERVE_ROOT)
   : "";
 const logFile = process.env.LINK_OBSERVE_LOG || "";
-let recordedInRootFs = false;
+const recordedInRootFs = new Set();
+const contentReads = new Set([
+  "readFile",
+  "readFileSync",
+  "readdir",
+  "readdirSync",
+  "createReadStream",
+]);
+const opens = new Set(["open", "openSync"]);
 
 function record(event) {
   if (!logFile) return;
@@ -62,18 +70,24 @@ function wrapFs(obj, opNames, prefix) {
   for (const op of opNames) {
     const orig = obj[op];
     if (typeof orig !== "function") continue;
+    const access = contentReads.has(op)
+      ? "content"
+      : opens.has(op)
+        ? "open"
+        : "metadata";
     obj[op] = function wrapped(...args) {
       const hit = classifyPath(args[0]);
       if (hit?.scope === "outside") {
         record({
           kind: "fs",
+          access,
           op: `${prefix}.${op}`,
           resolved: hit.resolved,
           relFromParent: hit.relFromParent,
         });
-      } else if (hit?.scope === "in-root" && !recordedInRootFs) {
-        recordedInRootFs = true;
-        record({ kind: "fs-in-root" });
+      } else if (hit?.scope === "in-root" && !recordedInRootFs.has(access)) {
+        recordedInRootFs.add(access);
+        record({ kind: "fs-in-root", access });
       }
       return orig.apply(this, args);
     };
