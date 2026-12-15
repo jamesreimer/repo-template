@@ -174,7 +174,7 @@ This accepted install-time enforcement replaces the Markdown hook's previous
 per-invocation nodeenv runtime selection.
 
 Dependabot proposes GitHub Actions, Python requirements, and npm dependency
-updates monthly. Hook revisions remain covered by `pre-commit autoupdate`.
+updates weekly. Hook revisions remain covered by `pre-commit autoupdate`.
 Actions are pinned by commit as well; review version inputs when updating them.
 
 The durable link regression contract and test controls are documented in
