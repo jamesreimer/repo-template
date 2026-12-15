@@ -33,18 +33,26 @@ regressions; and outside-root paths. Native controls demonstrate the default
 fragments remain Linkinator-owned; generated listings have no native fragment
 validation. Each directory case checks source bytes and external-link exclusion.
 
-The Linkinator 8.1.0 wrapper checks same-origin target paths before requests,
-including redirects, through the public `linksToSkip` callback. It rejects
-ambiguous decoded path segments and paths that resolve outside the repository.
-Blocked targets are reported in `blockedTargets` and fail validation. This
-lexical check shares the initial-file decoder and keeps the repository root
-valid as a directory target. Existing filesystem symlink behavior is outside
-the scope of this check.
+The permanent containment tests check acceptance of valid in-root links and
+failure for out-of-root targets. They assert the outcome independently of
+whether the wrapper or Linkinator rejects the target.
 
-When qualifying a published Linkinator containment fix, verify the complete
-regression contract and containment controls with the wrapper guard removed
-before retiring it. Keep initial-file attestation, offline checks and metadata
-validation during that qualification.
+The temporary Linkinator 8.1.0 guard checks same-origin URL paths before
+requests, including redirects, through `linksToSkip`. Its tests are labeled
+`temporary target guard`. It rejects ambiguous decoded separators, including
+some in-root spellings. Use ordinary `/` separators between path components.
+The guard provides lexical URL-path containment. Symlink resolution is outside
+its scope.
+
+A `blockedTargets` entry makes the command fail even if Linkinator labels the
+link `SKIPPED`. Match the target to its entry in `result.links` for the source
+file in `parent` when Linkinator reports one. Offline external skips do not
+create `blockedTargets` entries.
+
+To qualify a published upstream fix, remove the guard and its temporary tests
+together in the candidate, then run the permanent containment tests and full
+regression contract unchanged. Retire the guard only after the results are
+reviewed. Keep initial-file attestation, offline checks and metadata validation.
 
 `tools/check-links.mjs` is a process entry point only. Each startup writes a tiny
 synthetic single-key YAML document in a temporary directory and asks Linkinator

@@ -12,6 +12,7 @@ import { dirname, join, resolve, posix, win32 } from "node:path";
 import {
   repositoryIdentity,
   pageIdentity,
+  validateLocalTarget,
 } from "../tools/requested-file-identity.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
@@ -260,22 +261,17 @@ for (const directoryCase of directoryCases) {
 test("directory contract: outside-root directory cannot be served", (t) => {
   const parent = createFixture(t, {
     "outside/index.html": "<h1>Outside</h1>\n",
+    "repo-sibling/index.html": "<h1>Prefix-sharing sibling</h1>\n",
   });
   const dir = join(parent, "repo");
   mkdirSync(dir);
   // WHATWG URL resolution clamps literal .. at the URL root. Encoded slashes
   // exercise Linkinator's server containment check after percent decoding.
-  for (const target of ["../outside/", "..%2Foutside/"]) {
+  for (const target of ["../outside/", "..%2Foutside/", "../repo-sibling/"]) {
     const source = `# Source\n\n[outside](${target})\n`;
     writeFileSync(join(dir, "source.md"), source);
     const result = checkLinks(dir, ["source.md"]);
     assert.equal(result.status, 1, result.output);
-    const report = JSON.parse(result.stdout);
-    assert.equal(report.result.passed, false);
-    assert.ok(
-      report.blockedTargets?.includes(target) ||
-        report.result.links.some((link) => link.state === "BROKEN"),
-    );
     assert.equal(readFileSync(join(dir, "source.md"), "utf8"), source);
     assert.equal(
       readFileSync(join(parent, "outside/index.html"), "utf8"),
@@ -283,7 +279,7 @@ test("directory contract: outside-root directory cannot be served", (t) => {
     );
   }
 });
-test("target containment: ambiguous local paths fail alongside valid links", (t) => {
+test("temporary target guard: blocked links fail and report their source", (t) => {
   const dir = createFixture(t, {
     "source.md":
       "# Source\n\n[valid](docs/page.md#page)\n[root](/)\n[ambiguous](docs%2Fpage.md#page)\n[external](https://example.invalid/)\n",
@@ -295,6 +291,15 @@ test("target containment: ambiguous local paths fail alongside valid links", (t)
   const report = JSON.parse(result.stdout);
   assert.equal(report.result.passed, false);
   assert.deepEqual(report.blockedTargets, ["docs%2Fpage.md#page"]);
+  assert.ok(
+    report.result.links.some(
+      (link) =>
+        link.url === "docs%2Fpage.md#page" &&
+        link.state === "SKIPPED" &&
+        link.parent === "source.md" &&
+        link.displayText === "ambiguous",
+    ),
+  );
   assert.ok(
     report.result.links.some(
       (link) => link.displayText === "root" && link.state === "OK",
@@ -518,6 +523,55 @@ for (const [platform, paths, root] of [
       assert.throws(
         () => repositoryIdentity(root, "D:\\outside.md", paths),
         /outside repository/,
+      );
+    }
+  });
+}
+
+for (const [platform, paths, root] of [
+  ["POSIX", posix, "/parent/repo"],
+  ["Windows", win32, "C:\\parent\\repo"],
+]) {
+  test(`repository boundary excludes prefix-sharing siblings (${platform})`, () => {
+    const sibling = paths.resolve(root, "../repo-sibling/page.md");
+    assert.throws(
+      () => repositoryIdentity(root, sibling, paths),
+      /outside repository/,
+    );
+    assert.equal(
+      repositoryIdentity(root, paths.join(root, "docs", "page.md"), paths),
+      paths.join("docs", "page.md"),
+    );
+  });
+
+  test(`temporary target guard: ${platform} path semantics`, () => {
+    const local = (path) => new URL(path, "http://127.0.0.1:1234");
+    assert.doesNotThrow(() => validateLocalTarget(root, local("/"), paths));
+    assert.doesNotThrow(() =>
+      validateLocalTarget(
+        root,
+        local("/docs/a%20b.md?view=tree#heading"),
+        paths,
+      ),
+    );
+    assert.throws(
+      () => validateLocalTarget(root, local("/docs%2Fpage.md"), paths),
+      /ambiguous/,
+    );
+    const backslash = local("/docs%5Cpage.md");
+    if (platform === "Windows") {
+      assert.throws(
+        () => validateLocalTarget(root, backslash, paths),
+        /ambiguous/,
+      );
+      assert.throws(
+        () => validateLocalTarget(root, local("/D:/docs/page.md"), paths),
+        /outside repository/,
+      );
+    } else {
+      assert.doesNotThrow(() => validateLocalTarget(root, backslash, paths));
+      assert.doesNotThrow(() =>
+        validateLocalTarget(root, local("/D:/docs/page.md"), paths),
       );
     }
   });
