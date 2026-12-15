@@ -16,11 +16,8 @@ export function repositoryIdentity(root, file, paths = nativePath) {
   return identity;
 }
 
-export function pageIdentity(root, page, origin, paths = nativePath) {
-  const url = new URL(page);
-  if (url.origin !== origin)
-    throw new Error("Requested-file attestation failed: nonlocal page start.");
-  const segments = url.pathname
+function decodePathSegments(url, paths) {
+  return url.pathname
     .slice(1)
     .split("/")
     .map((segment) => {
@@ -36,6 +33,23 @@ export function pageIdentity(root, page, origin, paths = nativePath) {
       }
       return decoded;
     });
+}
+
+export function pageIdentity(root, page, origin, paths = nativePath) {
+  const url = new URL(page);
+  if (url.origin !== origin)
+    throw new Error("Requested-file attestation failed: nonlocal page start.");
   // Query and fragment are URL syntax, never part of a filesystem identity.
-  return repositoryIdentity(root, segments.join(paths.sep), paths);
+  return repositoryIdentity(
+    root,
+    decodePathSegments(url, paths).join(paths.sep),
+    paths,
+  );
+}
+
+export function validateLocalTarget(root, url, paths = nativePath) {
+  const segments = decodePathSegments(url, paths).filter(Boolean);
+  // A target can be the root directory. An initial Markdown file cannot.
+  if (segments.length)
+    repositoryIdentity(root, segments.join(paths.sep), paths);
 }

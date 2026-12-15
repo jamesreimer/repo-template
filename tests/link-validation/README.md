@@ -33,6 +33,31 @@ regressions; and outside-root paths. Native controls demonstrate the default
 fragments remain Linkinator-owned; generated listings have no native fragment
 validation. Each directory case checks source bytes and external-link exclusion.
 
+The permanent containment tests check acceptance of valid in-root links and
+failure for out-of-root targets, including encoded traversal toward
+prefix-sharing sibling directories. They assert attributed non-`OK` link
+outcomes, unchanged sibling bytes, and zero outside-root filesystem access
+(observed through test-only `containment-observer.mjs`), independently of
+whether the wrapper or Linkinator rejects the target.
+
+The temporary Linkinator 8.1.0 guard checks same-origin URL paths before
+requests, including redirects, through `linksToSkip`. Its tests are labeled
+`temporary target guard` and verify pre-request HTTP blocking alongside
+guard-specific `blockedTargets` and `parent` diagnostics. It rejects ambiguous
+decoded separators, including some in-root spellings. Use ordinary `/`
+separators between path components. The guard provides lexical URL-path
+containment. Symlink resolution is outside its scope.
+
+A `blockedTargets` entry makes the command fail even if Linkinator labels the
+link `SKIPPED`. Match the target to its entry in `result.links` for the source
+file in `parent` when Linkinator reports one. Offline external skips do not
+create `blockedTargets` entries.
+
+To qualify a published upstream fix, remove the guard and its temporary tests
+together in the candidate, then run the permanent containment tests and full
+regression contract unchanged. Retire the guard only after the results are
+reviewed. Keep initial-file attestation, offline checks and metadata validation.
+
 `tools/check-links.mjs` is a process entry point only. Each startup writes a tiny
 synthetic single-key YAML document in a temporary directory and asks Linkinator
 to validate its known body and metadata fragment references. The required outcome
