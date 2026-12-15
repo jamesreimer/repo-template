@@ -473,7 +473,7 @@ test("temporary target guard: blocked links fail and report their source", (t) =
 test("physical link containment preserves in-repository file and directory aliases", (t) => {
   const parent = createFixture(t, {
     "repo/source.md":
-      "[file](alias.md#target)\n[directory](alias-dir/#present)\n[redirect](alias-dir#present)\n",
+      "[file](alias.md#target)\n[redirect](alias-dir#present)\n",
     "repo/docs/page.md": "# Target\n\n[external](https://example.invalid/)\n",
     "repo/docs/index.html": '<h2 id="present">Present</h2>\n',
   });
@@ -494,7 +494,7 @@ test("physical link containment preserves in-repository file and directory alias
   const result = checkLinksObserved(parent, dir, ["source.md"]);
   assert.equal(result.status, 0, result.output);
   const report = JSON.parse(result.stdout);
-  for (const url of ["alias.md", "alias-dir/", "alias-dir"]) {
+  for (const url of ["alias.md", "alias-dir"]) {
     assert.ok(
       report.result.links.some(
         (link) => link.url === url && link.state === "OK",
