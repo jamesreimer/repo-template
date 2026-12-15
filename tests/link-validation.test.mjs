@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  symlinkSync,
   writeFileSync,
   rmSync,
 } from "node:fs";
@@ -16,6 +17,7 @@ import {
   pageIdentity,
   validateLocalTarget,
 } from "../tools/requested-file-identity.mjs";
+import { validatePhysicalTarget } from "../tools/physical-link-target.mjs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
@@ -465,6 +467,110 @@ test("temporary target guard: blocked links fail and report their source", (t) =
     ),
   );
 });
+test("physical link containment preserves in-repository file and directory aliases", (t) => {
+  const dir = createFixture(t, {
+    "source.md":
+      "[file](alias.md#target)\n[directory](alias-dir/#present)\n[external](https://example.invalid/)\n",
+    "docs/page.md": "# Target\n",
+    "docs/index.html": '<h2 id="present">Present</h2>\n',
+  });
+  try {
+    symlinkSync(join(dir, "docs", "page.md"), join(dir, "alias.md"), "file");
+    symlinkSync(
+      join(dir, "docs"),
+      join(dir, "alias-dir"),
+      process.platform === "win32" ? "junction" : "dir",
+    );
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    t.skip("Windows fixture does not have permission to create file symlinks");
+    return;
+  }
+
+  const result = checkLinks(dir, ["source.md"]);
+  assert.equal(result.status, 0, result.output);
+  const report = JSON.parse(result.stdout);
+  for (const url of ["alias.md", "alias-dir/"]) {
+    assert.ok(
+      report.result.links.some(
+        (link) => link.url === url && link.state === "OK",
+      ),
+      result.output,
+    );
+  }
+  const selectedAlias = checkLinks(dir, ["alias.md"]);
+  assert.equal(selectedAlias.status, 0, selectedAlias.output);
+  assert.ok(
+    report.result.links.some(
+      (link) => link.displayText === "external" && link.state === "SKIPPED",
+    ),
+  );
+});
+
+test("physical target check rejects canonical locations outside the root", async (t) => {
+  const parent = createFixture(t, {
+    "repo/docs/page.md": "# In repository\n",
+    "repo-sibling/index.html": "<h1>Synthetic sibling</h1>\n",
+  });
+  const root = realpathSync(join(parent, "repo"));
+  const sibling = join(realpathSync(parent), "repo-sibling");
+
+  await assert.doesNotReject(validatePhysicalTarget(root, root));
+  await assert.doesNotReject(
+    validatePhysicalTarget(root, join(root, "docs", "not-present.html")),
+  );
+  await assert.rejects(
+    validatePhysicalTarget(root, join(sibling, "index.html")),
+    /outside the repository/,
+  );
+  await assert.rejects(
+    validatePhysicalTarget(root, join(sibling, "missing.html")),
+    /outside the repository/,
+  );
+
+  const alias = join(root, "directory-alias");
+  try {
+    symlinkSync(
+      sibling,
+      alias,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    t.skip(
+      "Windows fixture does not have permission to create a directory alias",
+    );
+    return;
+  }
+  // Exercise the filesystem boundary itself without serving the alias.
+  for (const name of ["index.html", "missing.html"]) {
+    await assert.rejects(
+      validatePhysicalTarget(root, join(alias, name)),
+      /outside the repository/,
+    );
+  }
+});
+
+test("physical link containment rejects an unresolvable index before requesting it", (t) => {
+  const parent = createFixture(t, {
+    "repo/source.md": "[directory](docs/)\n",
+    "repo/docs/keep.txt": "Keep the directory available for listings.\n",
+  });
+  const dir = join(parent, "repo");
+  try {
+    symlinkSync("index.html", join(dir, "docs", "index.html"), "file");
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+    t.skip("Windows fixture does not have permission to create file symlinks");
+    return;
+  }
+
+  const result = checkLinksObserved(parent, dir, ["source.md"]);
+  assert.equal(result.status, 1, result.output);
+  assert.deepEqual(JSON.parse(result.stdout).blockedTargets, ["docs/"]);
+  assert.ok(result.httpMain.every((request) => !request.endsWith(" /docs/")));
+});
+
 test("native directory control: default rejects, directory listing accepts", (t) => {
   const dir = createFixture(t, {
     "source.md": "[docs](docs)\n",

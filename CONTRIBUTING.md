@@ -125,7 +125,8 @@ need a project-specific decision. Markdown parsing belongs to the
 maintained tools. The local `fenced-code-closed` authoring rule consumes
 markdownlint's micromark tokens to require explicit fence closure; it neither
 parses Markdown independently nor chooses a closing position automatically.
-Working symbolic links are allowed.
+Working symbolic links are allowed. Local link validation requires referenced
+files and directories to resolve within the repository.
 
 Directory destinations use Linkinator's native directory listings and do not
 require an `index.html`. Missing directories still fail. If an `index.html` is
