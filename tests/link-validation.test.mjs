@@ -270,10 +270,11 @@ test("directory contract: outside-root directory cannot be served", (t) => {
     writeFileSync(join(dir, "source.md"), source);
     const result = checkLinks(dir, ["source.md"]);
     assert.equal(result.status, 1, result.output);
+    const report = JSON.parse(result.stdout);
+    assert.equal(report.result.passed, false);
     assert.ok(
-      JSON.parse(result.stdout).result.links.some(
-        (link) => link.state === "BROKEN",
-      ),
+      report.blockedTargets?.includes(target) ||
+        report.result.links.some((link) => link.state === "BROKEN"),
     );
     assert.equal(readFileSync(join(dir, "source.md"), "utf8"), source);
     assert.equal(
@@ -281,6 +282,35 @@ test("directory contract: outside-root directory cannot be served", (t) => {
       "<h1>Outside</h1>\n",
     );
   }
+});
+test("target containment: ambiguous local paths fail alongside valid links", (t) => {
+  const dir = createFixture(t, {
+    "source.md":
+      "# Source\n\n[valid](docs/page.md#page)\n[root](/)\n[ambiguous](docs%2Fpage.md#page)\n[external](https://example.invalid/)\n",
+    "docs/page.md": "# Page\n",
+  });
+  const result = checkLinks(dir, ["source.md"]);
+
+  assert.equal(result.status, 1, result.output);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.result.passed, false);
+  assert.deepEqual(report.blockedTargets, ["docs%2Fpage.md#page"]);
+  assert.ok(
+    report.result.links.some(
+      (link) => link.displayText === "root" && link.state === "OK",
+    ),
+  );
+  assert.ok(
+    report.result.links.some(
+      (link) => link.url === "docs/page.md" && link.state === "OK",
+    ),
+  );
+  assert.ok(
+    report.result.links.some(
+      (link) =>
+        link.url === "https://example.invalid/" && link.state === "SKIPPED",
+    ),
+  );
 });
 test("native directory control: default rejects, directory listing accepts", (t) => {
   const dir = createFixture(t, {

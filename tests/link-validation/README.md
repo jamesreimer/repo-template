@@ -33,6 +33,19 @@ regressions; and outside-root paths. Native controls demonstrate the default
 fragments remain Linkinator-owned; generated listings have no native fragment
 validation. Each directory case checks source bytes and external-link exclusion.
 
+The Linkinator 8.1.0 wrapper checks same-origin target paths before requests,
+including redirects, through the public `linksToSkip` callback. It rejects
+ambiguous decoded path segments and paths that resolve outside the repository.
+Blocked targets are reported in `blockedTargets` and fail validation. This
+lexical check shares the initial-file decoder and keeps the repository root
+valid as a directory target. Existing filesystem symlink behavior is outside
+the scope of this check.
+
+When qualifying a published Linkinator containment fix, verify the complete
+regression contract and containment controls with the wrapper guard removed
+before retiring it. Keep initial-file attestation, offline checks and metadata
+validation during that qualification.
+
 `tools/check-links.mjs` is a process entry point only. Each startup writes a tiny
 synthetic single-key YAML document in a temporary directory and asks Linkinator
 to validate its known body and metadata fragment references. The required outcome
