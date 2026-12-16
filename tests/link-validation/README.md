@@ -46,7 +46,32 @@ requests, including redirects, through `linksToSkip`. Its tests are labeled
 guard-specific `blockedTargets` and `parent` diagnostics. It rejects ambiguous
 decoded separators, including some in-root spellings. Use ordinary `/`
 separators between path components. The guard provides lexical URL-path
-containment. Symlink resolution is outside its scope.
+containment.
+
+A separate physical preflight resolves paths against the canonical checkout
+root. It checks initial files, local link targets, and implicit directory
+indexes. Working file and directory aliases inside the repository remain valid.
+Missing targets still reach Linkinator for diagnostics when their nearest
+existing ancestor resolves inside the checkout.
+
+The preflight follows Linkinator 8.1.0's serving rules: decode and join URL
+path segments, use `index.html` for trailing slashes, and recheck a directory
+redirect before following it. Clean-URL fallback to an HTML file is disabled.
+When upgrading Linkinator or changing serving options, verify the resulting
+URL-to-file mapping and redirect behavior against the containment tests.
+
+The preflight uses Linkinator's public async skip callback. Linkinator opens
+the path after the check, so this control applies to stable checkouts.
+Concurrent replacement, hard links, and mount aliases require a separate
+isolation policy. Canonicalization may inspect filesystem metadata.
+The test observer distinguishes metadata calls, handle opens, and content or
+directory-entry read calls, and canonicalizes observed paths (or their nearest
+existing ancestor) so accesses through symlinks resolving outside the checkout
+are classified outside the repository. Positive controls confirm the observer
+sees in-root metadata and content reads, while physical-containment tests
+verify outside-resolving file, directory, implicit-index, redirect, and initial
+input aliases fail with no blocked HTTP request and no outside content reads or
+handle opens (distinguished from permitted preflight metadata inspection).
 
 A `blockedTargets` entry makes the command fail even if Linkinator labels the
 link `SKIPPED`. Match the target to its entry in `result.links` for the source

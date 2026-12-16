@@ -50,6 +50,10 @@ export function pageIdentity(root, page, origin, paths = nativePath) {
 export function validateLocalTarget(root, url, paths = nativePath) {
   const segments = decodePathSegments(url, paths).filter(Boolean);
   // A target can be the root directory. An initial Markdown file cannot.
-  if (segments.length)
-    repositoryIdentity(root, segments.join(paths.sep), paths);
+  return segments.length
+    ? paths.join(
+        root,
+        repositoryIdentity(root, segments.join(paths.sep), paths),
+      )
+    : root;
 }
