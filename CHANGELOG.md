@@ -1,5 +1,24 @@
 # Changelog
 
+## [4.0.0] - 2026-12-17
+
+_The unsuppressed npm audit reports six affected-package entries (two moderate and four low) covering five advisories. The [owner's v4.0.0 disposition](https://github.com/jamesreimer/repo-template/issues/105#issuecomment-7759146383) covers the four [Linkinator-path advisories](https://github.com/jamesreimer/repo-template/issues/105) within this template's existing offline local Markdown development validation and retains the existing bounded [KaTeX disposition](https://github.com/jamesreimer/repo-template/issues/64) for ordinary Markdown linting. The findings remain open. Consumers must assess their own dependency graphs and exposure._
+
+### Changed
+
+- **Breaking:** Require Python 3.12 or later and pre-commit 4.7.0 for repository development tooling. Select a supported interpreter and recreate the tooling virtual environment. Application and distributed-script runtimes remain consumer decisions ([`579b4c9`](https://github.com/jamesreimer/repo-template/commit/579b4c9e50a8436d342e09a882aee015e53a2119), [#112](https://github.com/jamesreimer/repo-template/pull/112)).
+- Run weekly Dependabot checks for GitHub Actions, pip, and npm. Group minor and patch updates for setup actions and ESLint tooling, keep major and security updates separate, and document optional host-side branch cleanup while preserving maintainer authorization for merges ([`1edd307`](https://github.com/jamesreimer/repo-template/commit/1edd307f3f9b543a5581db150a8807fea9114d6a), [#98](https://github.com/jamesreimer/repo-template/pull/98)).
+- Update check-only formatting to Prettier 3.10.2. Review and apply any formatting differences deliberately when adopting the update ([`1129d3d`](https://github.com/jamesreimer/repo-template/commit/1129d3d7f63c567840dc15a1ea4bf1c29a782552), [#109](https://github.com/jamesreimer/repo-template/pull/109)).
+
+### Fixed
+
+- **Breaking:** Reject ambiguous or lexically out-of-root local Markdown link targets before making a request. Use ordinary `/` separators between path components and encode characters such as spaces within each component ([`aabeaa1`](https://github.com/jamesreimer/repo-template/commit/aabeaa1e8c44b82639d73d8ef5f280052966444f), [#113](https://github.com/jamesreimer/repo-template/pull/113)).
+- **Breaking:** Require initial Markdown inputs, local targets, and implicit directory indexes to resolve inside the repository in stable checkouts. Preserve in-repository symbolic links and validate external content separately or move it into the repository. Canonicalization may inspect metadata, and filesystem races, hard links, mount aliases, and unverified native Windows and junction behavior limit the guarantee ([`e7cd851`](https://github.com/jamesreimer/repo-template/commit/e7cd851fc5c38705f6ef5849d6ad0887a778097e), [#114](https://github.com/jamesreimer/repo-template/pull/114)).
+- Fix ESLint tooling advisories by updating ESLint to 10.17.0, cross-spawn to 7.1.2, and both ESLint-owned minimatch resolutions to 11.0.13 ([`675653e`](https://github.com/jamesreimer/repo-template/commit/675653eabed3b104c5321fbe5fbc8edaf73d3b96), [#106](https://github.com/jamesreimer/repo-template/pull/106)).
+- Refresh Linkinator's glob resolution to 13.0.7 to address GHSA-3g3m-2fjr-6pw4. The four remaining Linkinator-path advisories stay tracked in [#105](https://github.com/jamesreimer/repo-template/issues/105) ([`f5fe305`](https://github.com/jamesreimer/repo-template/commit/f5fe30541f414ac7c8d108f613961b160198d9f6), [#107](https://github.com/jamesreimer/repo-template/pull/107)).
+- Fix the RE2JS denial-of-service advisory in Markdown validation by updating Markdownlint CLI2 to 0.24.2, Markdownlint to 0.42.2, and RE2JS to 2.9.1 ([`f7ee4bf`](https://github.com/jamesreimer/repo-template/commit/f7ee4bf4ddea631d673317a399034233569ce2dd), [#104](https://github.com/jamesreimer/repo-template/pull/104)).
+- Update the Marked renderer to 18.4.1 for parser fixes while retaining shared rendering, front-matter handling, and exact-file checks ([`19f643f`](https://github.com/jamesreimer/repo-template/commit/19f643f24022534f6cdfaac560eb32c44d0f2bad), [#108](https://github.com/jamesreimer/repo-template/pull/108)).
+
 ## [3.0.0] - 2026-10-25
 
 _KaTeX 0.16.47 retains the low-severity [GHSA-238p-pmpm-9mq7](https://github.com/advisories/GHSA-238p-pmpm-9mq7) finding, tracked in [#64](https://github.com/jamesreimer/repo-template/issues/64); this is not a clean npm audit. The [braces advisory](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) was withdrawn, not patched: braces 3.0.3 remains installed, with the changed-evidence disposition recorded in [#62](https://github.com/jamesreimer/repo-template/issues/62)._
@@ -84,6 +103,7 @@ _Known dependency advisories, including a high-severity `braces` advisory, remai
 
 _First stable adoption baseline._
 
+[4.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.0
 [3.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v3.0.0
 [2.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v2.0.0
 [1.3.0]: https://github.com/jamesreimer/repo-template/releases/tag/v1.3.0
