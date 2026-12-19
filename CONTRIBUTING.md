@@ -66,14 +66,15 @@ merged commit becomes available. Do not cite a commit that will not belong to
 published history. [Release preparation](MAINTAINING.md#prepare-the-release)
 describes reference selection across merge methods without requiring one method.
 
-Before a release version and date are selected, pending summaries accumulate in
-those retained PR descriptions. Do not add an `Unreleased` section, invent a
-version/date, or put new changes under an already published release. Once a
-release section is being prepared, update it in the same PR as any further
-notable change included in that release. Maintainers reconcile the complete
-delta with the recorded summaries before publication, as described in
-[release preparation](MAINTAINING.md#prepare-the-release). This transfers and
-curates existing interpretation rather than reconstructing it from scratch.
+Pending summaries accumulate in those retained PR descriptions. Keep undated
+release drafts in PR descriptions or external preparation records until the
+publication date is selected at changelog finalization. Do not add an
+`Unreleased` section, invent a version or date, or put new changes under an
+already published release. Once the dated release section has been added,
+update it in the same PR as any further notable change included in that
+release. Maintainers reconcile the complete delta with the recorded summaries
+before publication, as described in
+[release preparation](MAINTAINING.md#prepare-the-release).
 
 Repo-template's initial changelog history, `1.0.0` through `1.2.1`, was backfilled
 from retained release notes, tags, and changes; it was not written
