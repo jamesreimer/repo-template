@@ -45,7 +45,7 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
 
    Changelog entries and release notes may be drafted before selecting the date.
    Keep any such drafts undated in PR descriptions or external preparation
-   records. Use the draft entries, detailed Git history, PRs, and issues to
+   records. Use any draft entries, detailed Git history, PRs, and issues to
    summarize the release delta in the notes, including consumer impact and
    adoption steps as needed. Complete substantive review and preliminary
    qualification using applicable PR checks and other available validation
