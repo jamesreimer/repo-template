@@ -1,5 +1,11 @@
 # Changelog
 
+## [4.0.1] - 2026-12-21
+
+### Changed
+
+- Select the intended UTC publication date at changelog finalization, default to the earliest feasible day, and require explicit recovery authorization if the date changes after the release tag is pushed ([`1164645`](https://github.com/jamesreimer/repo-template/commit/11646454741542e446e9c5cc842f411be7a0f817), [#117](https://github.com/jamesreimer/repo-template/pull/117)).
+
 ## [4.0.0] - 2026-12-17
 
 _The unsuppressed npm audit reports six affected-package entries (two moderate and four low) covering five advisories. The [owner's v4.0.0 disposition](https://github.com/jamesreimer/repo-template/issues/105#issuecomment-7759146383) covers the four [Linkinator-path advisories](https://github.com/jamesreimer/repo-template/issues/105) within this template's existing offline local Markdown development validation and retains the existing bounded [KaTeX disposition](https://github.com/jamesreimer/repo-template/issues/64) for ordinary Markdown linting. The findings remain open. Consumers must assess their own dependency graphs and exposure._
@@ -103,6 +109,7 @@ _Known dependency advisories, including a high-severity `braces` advisory, remai
 
 _First stable adoption baseline._
 
+[4.0.1]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.1
 [4.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.0
 [3.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v3.0.0
 [2.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v2.0.0
