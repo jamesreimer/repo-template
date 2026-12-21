@@ -43,12 +43,13 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
    resolve missing or unclear summaries with their authors and retained evidence.
    Do not reconstruct the changelog from scratch at release time.
 
-   Draft the changelog entries and release notes with the publication date unset.
-   Keep the undated drafts in PR descriptions or external preparation records.
-   Use the draft entries, detailed Git history, PRs, and issues to summarize the
-   release delta in the notes, including consumer impact and adoption steps as
-   needed. Complete substantive review and preliminary qualification of the
-   proposed release content and changes before selecting the date.
+   Changelog entries and release notes may be drafted before selecting the date.
+   Keep any such drafts undated in PR descriptions or external preparation
+   records. Use the draft entries, detailed Git history, PRs, and issues to
+   summarize the release delta in the notes, including consumer impact and
+   adoption steps as needed. Complete substantive review and preliminary
+   qualification using applicable PR checks and other available validation
+   evidence before selecting the date.
 
    The release section may ship in the same PR as a release-bearing change if it
    can be finalized and reviewed in that PR before merge. Complete the
@@ -78,12 +79,15 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
    These cases do not require a particular merge method or change host settings.
 
 3. Select the intended UTC publication date immediately before finalizing the
-   release section in `CHANGELOG.md`. Allow enough time for protected merge and
-   qualification of the exact merged commit so authorized publication can take
-   place on that UTC date. Use the earliest feasible date unless an intentional
-   scheduling requirement calls for a later date. Finalize and review the dated
-   section through the ordinary PR workflow before selecting the canonical
-   release candidate.
+   release section in `CHANGELOG.md`. Use the earliest feasible date unless an
+   intentional scheduling requirement calls for a later date. A date is feasible
+   only if publication authorization is expected in time and the owner can be
+   available as needed. Allow time for protected merge, qualification of the
+   exact merged commit, and authorized publication. For a deliberately scheduled
+   release, finalize as close to publication as practicable while leaving time
+   for those steps.
+   Finalize and review the dated section through the ordinary PR workflow before
+   selecting the canonical release candidate.
 
    Follow [Common Changelog](https://common-changelog.org/): use a release heading
    such as `## [1.2.1] - 2026-09-23`, with the selected version without `v`, the
@@ -96,11 +100,14 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
    summaries into the release delta. If the intended date, version, or scope
    changes before merge, correct the affected fields in the same PR with
    proportionate re-review under the ordinary review process. This includes
-   crossing UTC midnight when the intended publication day changes. If a mismatch
-   is discovered after merge but before tagging, correct it through a reviewed
-   PR and select and validate the resulting merged commit before tagging. If
-   discovered after publication, use the reviewed successor correction path
-   below. A prepared changelog section does not authorize publication.
+   crossing UTC midnight when the intended publication day changes. If the date
+   is no longer feasible after merge and before the tag is pushed, stop. Correct
+   it through a reviewed PR and select and qualify the resulting merged commit
+   before tagging. If a local tag already exists for the superseded commit,
+   verify that it is absent from the remote before replacing the local tag. If
+   the tag has been pushed or the Release has been published, use the applicable
+   procedure under [Publish and verify](#publish-and-verify). A prepared changelog
+   section does not authorize publication.
 
 4. Select the intended release commit from reviewed, merged work on `main`.
    Record its full commit SHA and check it out for validation. Review the changes
@@ -113,7 +120,12 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
    changes that create the historical facts, rather than making release time
    the default point for reconstructing history. Confirm repository CI passes
    for this commit.
-5. Follow the [setup instructions](README.md#run-checks), then run:
+5. Qualify the exact merged commit using the complete set of required checks.
+   Reuse passing preliminary results for checks whose relevant inputs and
+   execution conditions are verified to match the merged state. Follow the
+   [setup instructions](README.md#run-checks) and run the checks whose results
+   are still needed on the exact merged commit. The full validation commands
+   are:
 
    ```sh
    .venv/bin/pre-commit run --all-files --show-diff-on-failure
@@ -126,6 +138,8 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
 
 6. Recheck that the chosen version is unused in local/remote tags and GitHub
    Releases and that the intended UTC publication date is still feasible.
+   If the date is no longer feasible, stop and follow the reviewed correction
+   procedure in step 3 before tagging.
    Finalize the release notes against the qualified commit's `CHANGELOG.md` and
    keep the publication copy outside the checkout so it remains clean.
 
@@ -166,9 +180,12 @@ commit. Resolving a tag to a commit alone does not prove that it is annotated.
 
 ## Publish and verify
 
-With release publication authorization, confirm the intended UTC publication
-date is still feasible. Push only the verified tag, without force, and publish
-its corresponding GitHub Release:
+With release publication authorization, push only the verified tag, without
+force, on the UTC date in the changelog heading. Immediately before pushing,
+confirm that the current UTC date matches the heading and that enough time
+remains to publish and verify the Release. If the scheduled date is still
+ahead, wait until it arrives. If the planned window is no longer feasible, stop
+and follow the reviewed correction procedure in step 3 before pushing.
 
 ```sh
 git push origin "refs/tags/$tag"
@@ -194,8 +211,14 @@ the peeled entry required for an annotated tag. Any failure stops publication;
 investigate without overwriting a published tag.
 
 Immediately before creating the GitHub Release, confirm that the current UTC
-date matches the changelog heading. If it differs, stop and inspect the remote
-tag and release state before proceeding. Preserve any published release tag.
+date matches the changelog heading. If the dates differ after the push, stop,
+inspect the remote tag and Release state, and preserve the pushed tag. To
+complete a still-unpublished Release on a different UTC date, obtain explicit
+recovery authorization for that date. Reverify the same remote tag object and
+target, confirm the Release is still unpublished, and check the current UTC date
+against the recovery authorization before completing publication. Afterward,
+record the actual publication date and correct the changelog through the
+reviewed successor PR process below.
 
 ```sh
 gh release create "$tag" --repo jamesreimer/repo-template --verify-tag \
@@ -212,7 +235,8 @@ the naming convention above, its tag and notes
 are correct, and its page and source archives are available. Recheck the remote
 tag object and peeled commit against the same expected SHAs. If publication
 fails after the tag push, inspect the remote tag and release state before
-retrying; preserve the published tag.
+retrying. Preserve the pushed tag and follow the recovery procedure above if
+the date changes.
 
 Verify that the UTC calendar date of the release's actual `publishedAt`
 timestamp matches its changelog heading. If it differs, record the discrepancy

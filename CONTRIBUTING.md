@@ -66,9 +66,9 @@ merged commit becomes available. Do not cite a commit that will not belong to
 published history. [Release preparation](MAINTAINING.md#prepare-the-release)
 describes reference selection across merge methods without requiring one method.
 
-Pending summaries accumulate in those retained PR descriptions. Keep undated
-release drafts in PR descriptions or external preparation records until the
-publication date is selected at changelog finalization. Do not add an
+Pending summaries accumulate in those retained PR descriptions. If drafting
+release material before selecting the publication date, keep those drafts
+undated in PR descriptions or external preparation records. Do not add an
 `Unreleased` section, invent a version or date, or put new changes under an
 already published release. Once the dated release section has been added,
 update it in the same PR as any further notable change included in that
