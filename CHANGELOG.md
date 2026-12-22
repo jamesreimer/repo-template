@@ -2,11 +2,11 @@
 
 ## [4.0.2] - 2026-12-22
 
+_The corrected [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) affected range excludes the unchanged `glob@13.0.7`._
+
 ### Fixed
 
 - Resolve [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) in repository validation by refreshing the locked parser dependencies to use `parse5@8.1.1` ([#123](https://github.com/jamesreimer/repo-template/pull/123)).
-
-_The corrected [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) affected range excludes the unchanged `glob@13.0.7`._
 
 ## [4.0.1] - 2026-12-21
 
