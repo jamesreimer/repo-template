@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.0.2] - 2026-12-22
+
+### Fixed
+
+- Resolve [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) in repository validation by refreshing the locked parser dependencies to use `parse5@8.1.1` ([#123](https://github.com/jamesreimer/repo-template/pull/123)).
+
+_The corrected [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) affected range excludes the unchanged `glob@13.0.7`._
+
 ## [4.0.1] - 2026-12-21
 
 ### Changed
@@ -109,6 +117,7 @@ _Known dependency advisories, including a high-severity `braces` advisory, remai
 
 _First stable adoption baseline._
 
+[4.0.2]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.2
 [4.0.1]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.1
 [4.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.0
 [3.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v3.0.0
