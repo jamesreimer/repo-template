@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0] - 2026-12-27
+
+### Changed
+
+- Check materially affected documentation during contribution and applicable review. Verify public guidance and promised distribution contents during exact-commit release qualification ([`6dedd87`](https://github.com/jamesreimer/repo-template/commit/6dedd87389b4f1e9f558558266a34fb5c777b033), [#127](https://github.com/jamesreimer/repo-template/pull/127)).
+- Use repository validation, latest release, and license as the core README badges. Clarify repository development tooling and point readers to the lockfile for exact Markdownlint versions ([`6dedd87`](https://github.com/jamesreimer/repo-template/commit/6dedd87389b4f1e9f558558266a34fb5c777b033), [#127](https://github.com/jamesreimer/repo-template/pull/127)).
+
 ## [4.0.2] - 2026-12-27
 
 _The corrected [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) affected range excludes the unchanged `glob@13.0.7`._
@@ -118,6 +125,7 @@ _Known dependency advisories, including a high-severity `braces` advisory, remai
 
 _First stable adoption baseline._
 
+[4.1.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.1.0
 [4.0.2]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.2
 [4.0.1]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.1
 [4.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.0
