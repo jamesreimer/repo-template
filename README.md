@@ -3,8 +3,6 @@
 [![Repository validation](https://github.com/jamesreimer/repo-template/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/jamesreimer/repo-template/actions/workflows/validate.yml?query=branch%3Amain)
 [![Latest release](https://img.shields.io/github/v/release/jamesreimer/repo-template)](https://github.com/jamesreimer/repo-template/releases/latest)
 [![License: CC0](https://img.shields.io/badge/license-CC0-blue)](LICENSE)
-[![Node.js: >=24.22.1 <25](https://img.shields.io/badge/Node.js-%3E%3D24.22.1%20%3C25-green)](#run-checks)
-[![Python: >=3.12](https://img.shields.io/badge/Python-%3E%3D3.12-blue)](#run-checks)
 
 A reusable starting point for Git repositories, with contributor guidance and
 maintained tools for common file checks. It does not prescribe an application
@@ -13,7 +11,11 @@ language, directory layout, deployment system, or organizational governance.
 ## Start a repository
 
 1. Create a repository from this template or copy the files you need.
-2. Replace this README with the project's purpose and usage instructions.
+2. Replace this README with the project's purpose and usage instructions. The
+   core README badges are repository validation, latest release, and license, in
+   that order. Where retained, use the new repository's default-branch workflow
+   and latest release for the validation and release badges, and link the license
+   badge to the tracked license. Verify both badge images and click targets.
 3. Review and adapt `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, `AGENTS.md`, and
    [MAINTAINING.md](MAINTAINING.md) for the new project's actual ownership,
    reporting route, working practices, and release procedure.
@@ -146,10 +148,10 @@ their copies: no continuing synchronization with upstream is required.
 
 ## Run checks
 
-Install Python 3.12 or later to run pre-commit and Node.js 24.22.1 or a later
-Node 24 release (including npm). CI validates with Python 3.12 and exactly
-Node.js 24.22.1. These requirements apply to repository development tooling.
-Consumers choose their own application and distributed-script runtimes.
+Repository development checks require Python 3.12 or later for pre-commit and
+Node.js 24.22.1 or a later Node 24 release, with npm, for the locked validation
+tools. CI uses Python 3.12 and exactly Node.js 24.22.1. Consumers choose
+runtime requirements for their applications and distributed scripts.
 The template maintains no Python source. Consumers introducing Python source
 should choose and configure their own Python tooling. Then:
 
@@ -200,13 +202,14 @@ are editable defaults, not a claim that every flagged document is invalid
 Markdown. Both ATX (`#`) and Setext headings are supported; there is no required
 heading style, first heading, single-H1 rule, or prose line-length limit.
 
-Markdownlint CLI2 0.24.0 (markdownlint 0.42.0) uses RE2JS for `frontMatter`
-expressions as part of its regular-expression denial-of-service protection.
+The locked Markdownlint CLI2 and markdownlint use RE2JS for `frontMatter`
+expressions as part of regular-expression denial-of-service protection. See
+[`package-lock.json`](package-lock.json) for the exact installed versions.
 This deliberately narrows the previously supported JavaScript `RegExp` surface:
 some features, including lookahead, are unsupported, even where older upstream
 documentation still describes a JavaScript `RegExp`. Consumers with custom
 `frontMatter` expressions must verify them and convert unsupported expressions
-to supported equivalents before adopting this version. The root defaults do
+to supported equivalents before adopting this configuration. The root defaults do
 not configure custom `frontMatter` and are unaffected by this narrowing.
 
 Inline Markdownlint configuration comments, including rule exceptions, are
