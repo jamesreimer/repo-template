@@ -16,6 +16,18 @@ Record notable changes through the [changelog workflow](#changelog) as part of
 the change that creates the historical fact, while context is fresh. Update any
 other deliberately selected historical/evidence artifacts in the same change.
 
+When a change could materially affect current usage, setup, validation, security
+handling, or a consumer contract, check the affected guidance against the
+candidate. Update inaccurate instructions, examples, and claims in the same
+change where ownership and authority permit. In the PR, record the updates or
+briefly explain why the checked guidance still applies. For a material update
+owned elsewhere, identify its owner and any interim limits on relying on the
+guidance.
+
+Where review applies, compare material documentation claims with the candidate
+and their authoritative sources. Include relevant unchanged files and verify
+any material rationale for leaving affected guidance as written.
+
 Follow the [setup instructions](README.md#run-checks), stage intended new files,
 and run:
 
