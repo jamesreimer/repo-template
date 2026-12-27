@@ -31,6 +31,10 @@ including `v1.0.2`; do not rewrite them to normalize tag type.
 
 ## Prepare the release
 
+Before preparing a release,
+[review open Dependabot PRs](CONTRIBUTING.md#reviewing-dependabot-pull-requests).
+Reviewed proposals may remain open and outside the release scope.
+
 1. Fetch the current default branch (`main`) and tags from `origin`. Confirm
    that `origin` is `jamesreimer/repo-template` and the working tree is clean.
 2. Choose an unused version under the release rules above. Check local and

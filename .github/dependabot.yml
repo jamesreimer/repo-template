@@ -31,11 +31,22 @@ updates:
       time: "08:00"
       timezone: Etc/UTC
     groups:
-      eslint-tooling:
+      routine-tooling:
         applies-to: version-updates
         patterns:
+          - "@eslint/js"
           - "eslint"
-          - "@eslint/*"
+          - "marked"
+          - "prettier"
+          - "rehype-raw"
+          - "rehype-slug"
+          - "rehype-stringify"
+          - "remark-frontmatter"
+          - "remark-parse"
+          - "remark-rehype"
+          - "unified"
+          - "unist-util-visit"
+          - "yaml"
         update-types:
           - minor
           - patch

@@ -193,3 +193,18 @@ Actions are pinned by commit as well; review version inputs when updating them.
 
 The durable link regression contract and test controls are documented in
 [tests/link-validation/README.md](tests/link-validation/README.md).
+
+### Reviewing Dependabot pull requests
+
+Review open Dependabot PRs whenever open issues are triaged, and always before
+preparing a release. Find them with
+`repo:OWNER/REPOSITORY is:pr is:open author:app/dependabot`.
+
+Merge routine updates through their PRs under the normal checks and
+authorization, or close them with a brief reason. Open or link a categorized
+issue when work must outlast the PR: a security problem without a usable fix,
+a deliberate deferral, or an update that needs further changes.
+
+Merging, closing or superseding a Dependabot PR does not by itself resolve an
+existing security issue. That issue closes only when its own completion
+criteria are met.
