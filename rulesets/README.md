@@ -39,11 +39,14 @@ project responsibility. Manual protected squash merge remains permitted.
 Preserve project-specific exceptions rather than overwriting settings.
 
 The template's [Dependabot configuration](../.github/dependabot.yml) checks
-GitHub Actions, pip and npm **weekly**. It groups minor/patch updates only for
-`actions/setup-node`, `actions/setup-python`, `eslint` and `@eslint/*`. Runtime parsers,
-Linkinator, Markdownlint, Prettier and security updates remain separately
-reviewable. Grouping updates does not make them safe to merge without the
-project's full checks and any required independent review.
+GitHub Actions, pip and npm **weekly**. It groups minor and patch version
+updates for `actions/setup-node` and `actions/setup-python` in `setup-actions`,
+and for the explicitly listed npm packages in `routine-tooling`. Markdownlint,
+Linkinator, major updates, security updates and npm packages outside that list
+remain separately reviewable. Follow the
+[Dependabot review procedure](../CONTRIBUTING.md#reviewing-dependabot-pull-requests)
+and apply the project's full checks, any applicable independent review and
+explicit merge authorization to grouped updates.
 
 Repository-wide settings must be inspected and intentionally applied by an
 authorized maintainer. Template source files are not a host-settings
