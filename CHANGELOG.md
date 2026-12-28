@@ -1,5 +1,16 @@
 # Changelog
 
+## [5.0.0] - 2026-12-28
+
+### Changed
+
+- **Breaking:** Replace `eslint-tooling` with `routine-tooling` and narrow `@eslint/*` to an explicit `@eslint/js` entry. Group eligible minor and patch version updates for Prettier and selected parsers that previously received separate proposals. Update references to the old group name and adapt the allowlist to the consuming repository’s dependencies and review needs ([`d12acaa`](https://github.com/jamesreimer/repo-template/commit/d12acaaeb91eef785e421e3d9c41b0ff760eed7a), [#130](https://github.com/jamesreimer/repo-template/pull/130)).
+- Update Marked from 18.4.1 to 18.4.4 and Prettier from 3.10.2 to 3.10.3. Update Markdownlint CLI2 from 0.24.2 to 0.25.0 and its locked js-yaml dependency from 5.5.0 to 5.5.1 ([`5bafb2f`](https://github.com/jamesreimer/repo-template/commit/5bafb2f5be66cbc31603a9c84dcb574bbc4953c7), [#131](https://github.com/jamesreimer/repo-template/pull/131), [`babd127`](https://github.com/jamesreimer/repo-template/commit/babd1271d5d6669ce82ce4fc407e3af94eb323dd), [#119](https://github.com/jamesreimer/repo-template/pull/119)).
+
+### Added
+
+- Review open Dependabot PRs during issue triage and before preparing a release. Track security issues without a usable fix, deliberate deferrals and updates that need further changes in durable issues ([`d12acaa`](https://github.com/jamesreimer/repo-template/commit/d12acaaeb91eef785e421e3d9c41b0ff760eed7a), [#130](https://github.com/jamesreimer/repo-template/pull/130)).
+
 ## [4.1.0] - 2026-12-27
 
 ### Changed
@@ -125,6 +136,7 @@ _Known dependency advisories, including a high-severity `braces` advisory, remai
 
 _First stable adoption baseline._
 
+[5.0.0]: https://github.com/jamesreimer/repo-template/releases/tag/v5.0.0
 [4.1.0]: https://github.com/jamesreimer/repo-template/releases/tag/v4.1.0
 [4.0.2]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.2
 [4.0.1]: https://github.com/jamesreimer/repo-template/releases/tag/v4.0.1
